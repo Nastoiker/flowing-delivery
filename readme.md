@@ -1,5 +1,7 @@
 ﻿# Flowing Delivery
 
+[![CI](https://github.com/Nastoiker/flowing-delivery/actions/workflows/ci.yml/badge.svg)](https://github.com/Nastoiker/flowing-delivery/actions/workflows/ci.yml)
+
 Сервис доставки еды: React, NestJS, PostgreSQL, RabbitMQ. Оформление заказа с транзакциями, checkout saga и загрузка файлов в local/S3 storage.
 
 ## Локальный запуск

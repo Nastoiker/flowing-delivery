@@ -22,7 +22,7 @@ export class UserQueries {
     @Body() { id }: AccountUserInfo.Request
   ): Promise<AccountUserInfo.Response> {
     const user = await this.userRepository.findUserById(id);
-    const profile = new UserEntity(user).getPublicProfile();
+    const profile = user ? new UserEntity(user).getPublicProfile() : undefined;
     return {
       profile,
     };
@@ -73,7 +73,7 @@ export class UserQueries {
   async updateMe(
     @Body() { user }: AccountUpdate.Request
   ): Promise<AccountUpdate.Response> {
-    await this.userRepository.updateUser(user);
+    await this.userRepository.updateProfile(user);
     return {
       message: 'Данные обновлены',
     };
@@ -83,7 +83,7 @@ export class UserQueries {
   async updateUser(
     @Body() { user }: AccountUpdateUser.Request
   ): Promise<AccountUpdateUser.Response> {
-    await this.userRepository.updateUser(user);
+    await this.userRepository.updateBuyerStatus(user.id, user.status);
     return {
       message: 'Данные обновлены',
     };

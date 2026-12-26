@@ -35,7 +35,7 @@ export class AuthService {
       username,
     }).setPassword(password);
     const newUser = await this.userRepository.createUser({
-      status: 'status',
+      status: userEntity.status,
       email,
       roles: userEntity.roles,
       password: userEntity.password,

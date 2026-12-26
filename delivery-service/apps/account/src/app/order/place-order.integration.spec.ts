@@ -11,6 +11,7 @@ import { Rating } from '../rating/rating.model';
 import { ShoppingCart } from '../shopping-cart/model/shopping-cart.model';
 import { ShoppingCartRepository } from '../shopping-cart/repositories/Shopping-cart.repositories';
 import { User } from '../user/models/user.model';
+import { UserRepository } from '../user/repositories/user.repositories';
 import { OrderFood } from './order-food.model';
 import { Order } from './order.model';
 import { OrderRepository } from './order.repository';
@@ -193,6 +194,9 @@ describeWithDatabase(
       expect(line.unitPriceMinor).toBe('12550');
       expect(line.productTitle).toBe('Тестовое блюдо');
       const view = await new OrderRepository(Order).findOrder(order.id);
+      expect(view.user).not.toHaveProperty('password');
+      expect((await new UserRepository(User).me(buyer.id)).toJSON()).not.toHaveProperty('password');
+      expect(await new OrderRepository(Order).findOrder(order.id, buyer.id + 1)).toBeUndefined();
       expect(view.products[0].title).toBe('Тестовое блюдо');
       expect(view.products[0].price).toBe(125.5);
       expect(view.totalPrice).toBe(261);

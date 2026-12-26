@@ -17,6 +17,9 @@ export class UserEntity implements IUser {
   events: IDomainEvent[] = [];
   constructor(user: IUser) {
     this.id = user.id;
+    this.name = user.name;
+    this.surname = user.surname;
+    this.username = user.username;
     this.displayName = user.displayName;
     this.password = user.password;
     this.status = user.status;
@@ -40,6 +43,7 @@ export class UserEntity implements IUser {
   }
   public getPublicProfile() {
     return {
+      id: this.id,
       name: this.name,
       surname: this.surname,
       username: this.username,

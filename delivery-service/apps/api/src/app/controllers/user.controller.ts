@@ -5,12 +5,17 @@ import {
   AccountUserInfo,
   AccountUserMe,
 } from '@delivery-service/contracts';
-import { IUser } from '@delivery-service/interfaces';
+import {
+  AccountGuard,
+  CurrentAccount,
+  SellerGuard,
+} from '../guards/account.guard';
 import {
   Body,
   Controller,
   Get,
-  Logger,
+  ParseIntPipe,
+  ValidationPipe,
   Param,
   Post,
   Put,
@@ -18,44 +23,68 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import {
+  IsIn,
+  IsString,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 import { RMQService } from 'nestjs-rmq';
 import { JWTAuthGuard } from '../guards/jwt.guard';
 import { UserId } from '../guards/user.decorator';
 
+class EditProfileDto {
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(255)
+  name?: string;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(255)
+  surname?: string;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(255)
+  username?: string;
+}
+
+class BuyerStatusDto {
+  @IsIn(['new', 'banned'])
+  status: string;
+}
+
+const validateBody = new ValidationPipe({
+  whitelist: true,
+  forbidNonWhitelisted: true,
+});
+
 @Controller('user')
-@UseGuards(JWTAuthGuard)
+@UseGuards(JWTAuthGuard, AccountGuard)
 export class UserController {
   constructor(private readonly rmqService: RMQService) {}
 
   @Post('info')
-  async info(@UserId() userId: number) {
-    try {
-      return await this.rmqService.send<
-        AccountUserInfo.Request,
-        AccountUserInfo.Response
-      >(
-        AccountUserInfo.topic,
-        { id: userId },
-        { headers: { requestId: 'adad' } }
-      );
-    } catch (e) {
-      if (e instanceof Error) {
-        throw new UnauthorizedException(e.message);
-      }
-    }
+  info(@CurrentAccount() profile: AccountUserInfo.Response['profile']) {
+    return { profile };
   }
   @Put()
-  // РЕВЬЮ R1: Partial<IUser> не ограничивает разрешённые поля входящего запроса.
-  // Нужен явный список полей профиля: ниже тело запроса может перекрыть ID из авторизации.
-  async updateMe(@UserId() userId: number, @Body() updateDto: Partial<IUser>) {
+  async updateMe(
+    @UserId() userId: number,
+    @Body(validateBody) updateDto: EditProfileDto
+  ) {
     try {
       return await this.rmqService.send<
         AccountUpdate.Request,
         AccountUpdate.Response
       >(
         AccountUpdate.topic,
-        { user: { id: userId, ...updateDto } },
+        { user: { ...updateDto, id: userId } },
         { headers: { requestId: 'adad' } }
       );
     } catch (e) {
@@ -64,15 +93,19 @@ export class UserController {
       }
     }
   }
+  @UseGuards(SellerGuard)
   @Put(':id')
-  async updateUser(@Param('id') id: number, @Body() updateDto: Partial<IUser>) {
+  async updateUser(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(validateBody) updateDto: BuyerStatusDto
+  ) {
     try {
       return await this.rmqService.send<
         AccountUpdateUser.Request,
         AccountUpdateUser.Response
       >(
         AccountUpdateUser.topic,
-        { user: { id, ...updateDto } },
+        { user: { id, status: updateDto.status } },
         { headers: { requestId: 'adad' } }
       );
     } catch (e) {
@@ -99,11 +132,12 @@ export class UserController {
       }
     }
   }
+  @UseGuards(SellerGuard)
   @Get()
   async users(@Query() query) {
     try {
       const {
-        sort: { field = 'createdAt', direction = 'desc' },
+        sort: { field = 'createdAt', direction = 'desc' } = {},
         filter = {},
         page = 1,
         pageSize = 10,
@@ -122,9 +156,5 @@ export class UserController {
         throw new UnauthorizedException(e.message);
       }
     }
-  }
-  @Cron('*/5 * * * * *')
-  async cron() {
-    Logger.log('Done');
   }
 }

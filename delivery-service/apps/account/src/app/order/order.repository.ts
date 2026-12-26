@@ -38,6 +38,7 @@ export class OrderRepository {
       include: [
         {
           model: User,
+          attributes: { exclude: ['password'] },
         },
         {
           model: Food,
@@ -85,12 +86,13 @@ export class OrderRepository {
     });
     return { orders: orders.map(orderView), allCount: count };
   }
-  async findOrder(id: number) {
+  async findOrder(id: number, ownerId?: number) {
     const order = await this.orderModel.findOne({
-      where: { id },
+      where: ownerId === undefined ? { id } : { id, userId: ownerId },
       include: [
         {
           model: User,
+          attributes: { exclude: ['password'] },
         },
         {
           model: Food,
@@ -100,9 +102,6 @@ export class OrderRepository {
         },
       ],
     });
-    if (!order) {
-      throw new Error('Заказ не найден');
-    }
-    return orderView(order);
+    return order ? orderView(order) : undefined;
   }
 }

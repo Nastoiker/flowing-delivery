@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { IUser } from '@delivery-service/interfaces';
+import { IUser, UserRole } from '@delivery-service/interfaces';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op } from 'sequelize';
 import { User } from '../models/user.model';
@@ -19,19 +19,16 @@ export class UserRepository {
     return userCreated;
   }
 
-  async updateUser({ id, ...rest }: Partial<IUser>) {
-    const user = await this.userModel.update(
-      {
-        ...rest,
-      },
-      {
-        where: {
-          id,
-        },
-      }
-    );
+  async updateProfile({ id, name, surname, username }: Partial<IUser>) {
+    return this.userModel.update({ name, surname, username }, { where: { id } });
+  }
 
-    return user;
+  async updateBuyerStatus(id: number, status: string) {
+    if (!['new', 'banned'].includes(status)) throw new Error('Invalid buyer status');
+    const [count] = await this.userModel.update(
+      { status }, { where: { id, roles: UserRole.buyer } }
+    );
+    if (!count) throw new Error('Buyer not found');
   }
 
   async findUser(email: string) {
@@ -80,16 +77,21 @@ export class UserRepository {
     return { users, allCount };
   }
   async me(id: number) {
-    return this.userModel.findByPk(id, { include: ['shoppingCart'] });
+    return this.userModel.findByPk(id, {
+      attributes: { exclude: ['password'] },
+      include: ['shoppingCart'],
+    });
   }
   async findUserById(id: number) {
-    return this.userModel.findByPk(id);
+    return this.userModel.findByPk(id, { attributes: { exclude: ['password'] } });
   }
   async findAdmins() {
     return this.userModel.findAll({
       where: {
-        roles: 1,
+        roles: UserRole.seller,
+        status: { [Op.in]: ['new', 'active', 'status'] },
       },
+      attributes: ['id'],
     });
   }
   async deleteUser(email: string) {

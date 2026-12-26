@@ -23,9 +23,9 @@ export class OrderQueries {
   @RMQValidate()
   @RMQRoute(OrderFindById.topic)
   async foodByIdInfo(
-    @Body() { id }: OrderFindById.Request
+    @Body() { id, ownerId }: OrderFindById.Request
   ): Promise<OrderFindById.Response> {
-    const order = await this.orderRepository.findOrder(id);
+    const order = await this.orderRepository.findOrder(id, ownerId);
     return {
       order,
     };

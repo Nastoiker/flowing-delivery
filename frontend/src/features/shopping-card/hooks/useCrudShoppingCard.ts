@@ -1,83 +1,62 @@
-import { getShoppingCarts } from "@/entities/shopping-cart/shoping-cart.api";
-import { api } from "@/helpers/api";
-import { IShoppingCart } from "@/shared/interfaces/shopping-cart.interface";
-import { AxiosError } from "axios";
+import {
+  changeShoppingCart,
+  getShoppingCarts,
+} from "@/entities/shopping-cart/shoping-cart.api";
+import { useCurrentUser } from "@/entities/user/hooks/useCurrentUser";
+import { isAxiosError } from "axios";
 import toast from "react-hot-toast";
-import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "react-query";
+
+const cartKey = "shopping-carts";
+
+function cartMessage(error: unknown) {
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  switch (status) {
+    case 400:
+      return "Проверьте товар и количество.";
+    case 401:
+      return "Войдите снова, чтобы изменить корзину.";
+    case 404:
+      return "Товар или позиция корзины больше не доступны.";
+    case 409:
+      return "Состав корзины или остаток товара изменился. Проверьте количество.";
+    case 503:
+      return "Корзина временно недоступна. Попробуйте позже.";
+    default:
+      return "Не удалось подтвердить изменение. Проверьте корзину перед повтором.";
+  }
+}
 
 export function useShoppingCart() {
-  return useQuery("shopping-carts", getShoppingCarts, {
-    onError: (err: AxiosError<{ message?: string }>) => {
-      console.error(err);
-    },
+  const user = useCurrentUser();
+  const changing = useIsMutating(cartKey);
+  const ordering = useIsMutating("createOrder");
+  const query = useQuery([cartKey, user.id], getShoppingCarts, {
+    enabled: Boolean(user.id),
+    staleTime: 30_000,
+    retry: false,
   });
+  return {
+    ...query,
+    locked: !query.data || query.isFetching || query.isError || changing > 0 || ordering > 0,
+  };
 }
 
-export function useUpdateShoppingCart() {
-  const queryClient = useQueryClient();
-  const {
-    mutate: updateShoppingCart,
-    isLoading,
-    error,
-  } = useMutation(
-    "updateShoppingCart",
-    (shoppingCard: IShoppingCart) => api.put(`/shopping-cart`, shoppingCard),
-    {
-      onSuccess: () => {
-        queryClient.invalidateQueries("shopping-carts");
-      },
-      onError: (err: AxiosError<{ message?: string }>) => {
-        toast.error(
-          err?.response?.data?.message || "ошибка обновление корзины"
-        );
-      },
-    }
-  );
-  return {
-    updateShoppingCart,
-    isLoading,
-    error,
-  };
-}
-export function useCreateShoppingCart() {
-  const queryClient = useQueryClient();
-  const {
-    mutate: createShoppingCart,
-    isLoading,
-    error,
-  } = useMutation(
-    "createShoppingCart",
-    (shoppingCard: Partial<IShoppingCart>) =>
-      api.post(`/shopping-cart/`, shoppingCard),
-    {
-      onSuccess: async () => {
-        await queryClient.invalidateQueries("shopping-carts");
-        await queryClient.invalidateQueries("foods");
-      },
-    }
-  );
-  return {
-    createShoppingCart,
-    isLoading,
-    error,
-  };
-}
-const handleDelete = async (id: number) => api.delete(`/shopping-cart/${id}`);
-export function useDeleteShoppingCart() {
-  const queryClient = useQueryClient();
-  const {
-    mutateAsync: deleteShoppingCart,
-    isLoading,
-    error,
-  } = useMutation("deleteShoppingCart", handleDelete, {
-    onSuccess: async () => {
-      await queryClient.invalidateQueries("shopping-carts");
-      await queryClient.invalidateQueries("foods");
+export function useChangeShoppingCart() {
+  const client = useQueryClient();
+  const user = useCurrentUser();
+  return useMutation([cartKey, user.id], changeShoppingCart, {
+    retry: false,
+    onError: (error) => {
+      toast.error(cartMessage(error), { id: "cart-change" });
+    },
+    // A timeout may happen after a write. Reconcile with the server, never replay the write.
+    onSettled: async () => {
+      await Promise.all([
+        client.invalidateQueries([cartKey, user.id]),
+        client.invalidateQueries("foods"),
+        client.invalidateQueries("food-by-id"),
+      ]);
     },
   });
-  return {
-    deleteShoppingCart,
-    isLoading,
-    error,
-  };
 }

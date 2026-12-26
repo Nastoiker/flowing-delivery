@@ -1,49 +1,22 @@
-import { useCurrentUser } from "@/entities/user/hooks/useCurrentUser";
-import {
-  useCreateShoppingCart,
-  useDeleteShoppingCart,
-  useShoppingCart,
-  useUpdateShoppingCart,
-} from "@/features/shopping-card/hooks/useCrudShoppingCard";
+import { ProductCartControls } from "@/features/shopping-card/CartControls";
 import { HOST } from "@/helpers/api";
 import { getRandomColor } from "@/helpers/getRandomColor";
 import { AppImage } from "@/shared/components/image/AppImage";
 import { IFood } from "@/shared/interfaces/foods.interface";
 import {
   Box,
-  Button,
   Card,
   CardActionArea,
   CardActions,
   CardContent,
-  IconButton,
   Rating,
   Skeleton,
   Typography,
 } from "@mui/material";
-import { Basket, Minus, Plus, Trash } from "@phosphor-icons/react";
-import { isNumber } from "lodash";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import styled from "styled-components";
-const ActionsButttons = styled.div`
-  display: flex;
-  gap: 40px;
-  align-items: center;
-`;
 export function FoodCard(props: { food: IFood }) {
   const { food } = props;
-  const { data: myCarts, isLoading: isLoadingCarts } = useShoppingCart();
-  const currentUser = useCurrentUser();
-  const { createShoppingCart, isLoading: isLoadingCreate } =
-    useCreateShoppingCart();
-  const isAdded = useMemo(
-    () => myCarts?.data?.shoppingCart?.find((p) => p?.productId === food.id),
-    [myCarts, food]
-  );
-  const { deleteShoppingCart, isLoading: isLoadingDelete } =
-    useDeleteShoppingCart();
-  const { updateShoppingCart, isLoading: isUpdating } = useUpdateShoppingCart();
 
   const navigate = useNavigate();
   const ratingProduct = useMemo(
@@ -54,36 +27,6 @@ export function FoodCard(props: { food: IFood }) {
   );
   const handleRedirect = (url: string) => {
     navigate(url);
-  };
-  const handleAddToCart = async () => {
-    if (isNumber(isAdded?.id)) {
-      await deleteShoppingCart(isAdded?.id);
-    } else {
-      await createShoppingCart({
-        purchaseState: "",
-        productId: food.id,
-        totalPrice: food.price,
-        count: 1,
-      });
-    }
-  };
-  const handleIncrement = async () => {
-    if (!isAdded) {
-      return;
-    }
-    await updateShoppingCart({
-      ...isAdded,
-      count: isAdded?.count + 1,
-    });
-  };
-  const handleDicrement = async () => {
-    if (!isAdded) {
-      return;
-    }
-    await updateShoppingCart({
-      ...isAdded,
-      count: isAdded.count - 1,
-    });
   };
   return (
     <Card sx={{ width: 250, boxShadow: 1 }}>
@@ -141,51 +84,7 @@ export function FoodCard(props: { food: IFood }) {
         </CardContent>
       </CardActionArea>
       <CardActions>
-        {!isLoadingCarts && (
-          <>
-            {isAdded && !isNaN(isAdded?.count) ? (
-              <ActionsButttons>
-                <IconButton
-                  disabled={isUpdating}
-                  onClick={() => handleDicrement()}
-                >
-                  <Minus />
-                </IconButton>
-                <div>{isAdded?.count ?? 0}</div>
-
-                <IconButton
-                  disabled={isUpdating}
-                  onClick={() => handleIncrement()}
-                >
-                  <Plus />
-                </IconButton>
-
-                <IconButton onClick={() => deleteShoppingCart(isAdded?.id)}>
-                  <Trash />
-                </IconButton>
-              </ActionsButttons>
-            ) : (
-              <Button
-                aria-label={`Добавить в корзину: ${food.title}`}
-                disabled={
-                  isLoadingDelete ||
-                  isLoadingCreate ||
-                  food.count <= 0 || food.in_stock <= 0 ||
-                  !currentUser?.email
-                }
-                onClick={() => handleAddToCart()}
-                size="medium"
-                color="primary"
-                variant="contained"
-              >
-                <>
-                  <Basket />
-                  <Plus size={13} />
-                </>
-              </Button>
-            )}
-          </>
-        )}
+        <ProductCartControls food={food} />
       </CardActions>
     </Card>
   );

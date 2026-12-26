@@ -1,3 +1,4 @@
+import { CartStatus } from "@/features/shopping-card/CartStatus";
 import { useCreateOrder } from "@/entities/orders/hooks/useCrudOrders";
 import DaDataAddressLookup from "@/features/delivery/Address/AddressAutoComplete";
 import { MapComponent } from "@/features/delivery/Map";
@@ -16,7 +17,8 @@ interface ICreateOrder {
 }
 export const Wrapper = styled.div``;
 export const ShoppingCardPage = () => {
-  const { data: shoppingCarts, isError } = useShoppingCart();
+  const cart = useShoppingCart();
+  const { data: shoppingCarts } = cart;
   const { createOrderFetch, isLoading, error } = useCreateOrder();
   const [deliveryPrice, setDeliveryPrice] = useState<number>(0);
   const [isPickup, setIsPickUp] = useState(false);
@@ -26,7 +28,7 @@ export const ShoppingCardPage = () => {
   // const { register, handleSubmit, reset } = useForm<ICreateOrder>(); TODO
   //orderCreate: ICreateOrder
   const submit = async () => {
-    if (isLoading) return;
+    if (cart.locked || isLoading || unavailable) return;
     try {
       if (!address && !isPickup) {
         toast.error("Выберите адрес");
@@ -45,16 +47,14 @@ export const ShoppingCardPage = () => {
       toast.error(e?.response?.data?.message || "Не удалось оформить заказ. Попробуйте ещё раз.");
     }
   };
-  if (isError || !shoppingCarts) {
-    return null;
-  }
+  const unavailable = shoppingCarts?.data.shoppingCart.some((item) => !item.product);
   const onChangeKm = (kv: number) => {
     setDeliveryPrice(Math.round(kv * KMPrice));
   };
-  const sumPrice = shoppingCarts.data.shoppingCart.reduce(
+  const sumPrice = shoppingCarts?.data.shoppingCart.reduce(
     (accumulator, value) => accumulator + value.totalPrice,
     0
-  );
+  ) ?? 0;
   const handelCheckPickUp = (e) => {
     setIsPickUp(e.target.checked);
     if (e.target.checked) {
@@ -66,12 +66,14 @@ export const ShoppingCardPage = () => {
       <Typography margin="50px 0" variant="h3">
         Корзина
       </Typography>
-      {shoppingCarts.data.shoppingCart?.length > 0 ? (
+      <CartStatus cart={cart} />
+      {shoppingCarts && shoppingCarts.data.shoppingCart.length > 0 && (
         <>
           {shoppingCarts.data.shoppingCart?.map((s) => (
             <ShoppintCartItem key={s.id} shoppingCart={s} />
           ))}
 
+          {unavailable && <Typography role="alert">Удалите недоступные товары перед оформлением.</Typography>}
           <Divider />
           <div>
             <Typography variant="h5" margin="50px 0">
@@ -84,7 +86,7 @@ export const ShoppingCardPage = () => {
               checked={isPickup}
               onChange={handelCheckPickUp}
               color="primary"
-              inputProps={{ "aria-label": "primary checkbox" }}
+              inputProps={{ "aria-label": "Самовывозом" }}
               name="isPersonalManager"
             />
             <Typography>Самовывозом</Typography>
@@ -126,7 +128,7 @@ export const ShoppingCardPage = () => {
               </Typography>
             </Box>
             <Button
-              disabled={isLoading}
+              disabled={cart.locked || isLoading || unavailable}
               onClick={() => submit()}
               variant="outlined"
               size="large"
@@ -140,10 +142,6 @@ export const ShoppingCardPage = () => {
           {/* TODO */}
           {/* <PaymentForm totalPrice={sumPrice + deliveryPrice} /> */}
         </>
-      ) : (
-        <Typography margin="20px 0" variant="h5">
-          В вашей корзине пока пусто
-        </Typography>
       )}
     </Wrapper>
   );

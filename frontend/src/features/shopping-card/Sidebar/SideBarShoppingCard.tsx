@@ -1,9 +1,10 @@
+import { CartStatus } from "@/features/shopping-card/CartStatus";
 import { AppBarScroll } from "@/app/Scrollbar/AppScrollbar";
 import {
   Price,
   ShoppintCartItem,
 } from "@/pages/shopping-card/ShoppingCart.item";
-import { Button, Divider, Drawer, IconButton, Typography } from "@mui/material";
+import { Button, Divider, Drawer, IconButton } from "@mui/material";
 import { Basket, X } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -42,7 +43,8 @@ const Wrapper = styled.div`
   height: 100%;
 `;
 export const ShoppingCardSidebar = () => {
-  const { data: shoppingCarts, isError } = useShoppingCart();
+  const cart = useShoppingCart();
+  const { data: shoppingCarts } = cart;
   const [open, setOpen] = useState(false);
   const toggleDrawer = (newOpen) => () => {
     setOpen(newOpen);
@@ -59,7 +61,7 @@ export const ShoppingCardSidebar = () => {
   };
   return (
     <>
-      <IconButton sx={{ position: "relative" }} onClick={toggleDrawer(true)}>
+      <IconButton aria-label="Открыть корзину" sx={{ position: "relative" }} onClick={toggleDrawer(true)}>
         <Basket size={"30px"} />
         <StyledBasketDiv>
           {shoppingCarts?.data?.shoppingCart?.length}
@@ -68,12 +70,14 @@ export const ShoppingCardSidebar = () => {
       <Drawer open={open} onClose={toggleDrawer(false)} anchor="right">
         <Container $isShowPmBlock={false}>
           <IconButton
+            aria-label="Закрыть корзину"
             onClick={toggleDrawer(false)}
             sx={{ position: "absolute", top: 8, right: 8 }}
           >
             <X />
           </IconButton>
-          {shoppingCarts && shoppingCarts?.data?.shoppingCart?.length > 0 ? (
+          <CartStatus cart={cart} />
+          {shoppingCarts && shoppingCarts.data.shoppingCart.length > 0 && (
             <>
               <AppBarScroll
                 style={{ height: "65vh", width: "300px", maxWidth: "280px" }}
@@ -86,15 +90,11 @@ export const ShoppingCardSidebar = () => {
               </AppBarScroll>
 
               <Divider />
-              <Price>Тотал: {sumPrice}₽</Price>
+              <Price>Итог: {sumPrice}₽</Price>
               <Button variant="outlined" onClick={handleRedirectToShoppingCard}>
                 Перейти в корзину
               </Button>
             </>
-          ) : (
-            <Typography margin="20px 0" variant="h5">
-              В вашей корзине пока пусто
-            </Typography>
           )}
         </Container>
       </Drawer>

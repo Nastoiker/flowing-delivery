@@ -6,28 +6,18 @@ import {
 import { useCurrentUser } from "@/entities/user/hooks/useCurrentUser";
 import { ReviewForm } from "@/features/review/ReviewForm";
 import { ReviewWrapper } from "@/features/review/ReviewWrapper";
-import {
-  useCreateShoppingCart,
-  useDeleteShoppingCart,
-  useShoppingCart,
-  useUpdateShoppingCart,
-} from "@/features/shopping-card/hooks/useCrudShoppingCard";
+import { ProductCartControls } from "@/features/shopping-card/CartControls";
 import { HOST } from "@/helpers/api";
 import { AppImage } from "@/shared/components/image/AppImage";
 import { useFoodById } from "@/shared/food/hooks/useCrudFood";
 import { IReview } from "@/shared/interfaces/review.interface";
-import { Box, Button, IconButton, Skeleton, Typography } from "@mui/material";
+import { Box, Button, Skeleton, Typography } from "@mui/material";
 import {
-  Basket,
-  Minus,
   PencilLine,
-  Plus,
   Star,
-  Trash,
 } from "@phosphor-icons/react";
 import DOMPurify from "dompurify";
-import { isNumber } from "lodash";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 import { RatingQuantity } from "../Review/ui/RatingQuantity";
@@ -42,34 +32,12 @@ const WrapperMain = styled.div`
   gap: 50px;
   flex-wrap: wrap;
 `;
-const ActionsButttons = styled.div`
-  display: flex;
-  gap: 40px;
-  align-items: center;
-  background-color: white;
-  width: fit-content;
-  padding: 10px;
-  border-radius: 20px;
-`;
 export const FoodById = () => {
   const { id } = useParams();
   const { data, isError, isLoading } = useFoodById(Number(id));
   const { createReview, isCreatingComment } = useCreateReview();
-  const { createShoppingCart, isLoading: isLoadingCreate } =
-    useCreateShoppingCart();
   const currentUser = useCurrentUser();
   const redirect = useNavigate();
-  const { data: myCarts, isLoading: isLoadingCarts } = useShoppingCart();
-  const isAdded = useMemo(
-    () =>
-      myCarts?.data?.shoppingCart?.find(
-        (p) => p?.productId === data?.data.food.id
-      ),
-    [myCarts, data]
-  );
-  const { deleteShoppingCart, isLoading: isLoadingDelete } =
-    useDeleteShoppingCart();
-  const { updateShoppingCart, isLoading: isUpdating } = useUpdateShoppingCart();
   const { data: purchasedOrders, isError: isErrorPurchasedOrders } =
     useMyPurchasedOrdersByUserId();
   const isBuyed =
@@ -94,36 +62,6 @@ export const FoodById = () => {
     hasReview: boolean
   ) => {
     await createReview({ foodId: Number(id), ...review }, hasReview);
-  };
-  const handleAddToCart = async () => {
-    if (isNumber(isAdded?.id)) {
-      await deleteShoppingCart(isAdded?.id);
-    } else {
-      await createShoppingCart({
-        purchaseState: "",
-        productId: data.data.food.id,
-        totalPrice: data.data.food.price,
-        count: 1,
-      });
-    }
-  };
-  const handleIncrement = async () => {
-    if (!isAdded) {
-      return;
-    }
-    await updateShoppingCart({
-      ...isAdded,
-      count: isAdded?.count + 1,
-    });
-  };
-  const handleDicrement = async () => {
-    if (!isAdded) {
-      return;
-    }
-    await updateShoppingCart({
-      ...isAdded,
-      count: isAdded.count - 1,
-    });
   };
   return (
     <div>
@@ -162,52 +100,7 @@ export const FoodById = () => {
           <Typography>Энерг. ценность : {data?.data.food.calories}</Typography>
           <Typography>Вес: {data?.data.food.grams}г</Typography>
 
-          {!isLoadingCarts && (
-            <>
-              {isAdded && !isNaN(isAdded?.count) ? (
-                <ActionsButttons>
-                  <IconButton
-                    disabled={isUpdating}
-                    onClick={() => handleDicrement()}
-                  >
-                    <Minus />
-                  </IconButton>
-                  <div>{isAdded?.count ?? 0}</div>
-
-                  <IconButton
-                    disabled={isUpdating}
-                    onClick={() => handleIncrement()}
-                  >
-                    <Plus />
-                  </IconButton>
-
-                  <IconButton onClick={() => deleteShoppingCart(isAdded?.id)}>
-                    <Trash />
-                  </IconButton>
-                </ActionsButttons>
-              ) : (
-                <Button
-                  aria-label={`Добавить в корзину: ${data.data.food.title}`}
-                  disabled={
-                    isLoadingDelete ||
-                    isLoadingCreate ||
-                    data.data.food.count <= 0 || data.data.food.in_stock <= 0 ||
-                    !currentUser?.email
-                  }
-                  sx={{ width: "70px" }}
-                  onClick={() => handleAddToCart()}
-                  size="medium"
-                  color="primary"
-                  variant="contained"
-                >
-                  <>
-                    <Basket />
-                    <Plus size={13} />
-                  </>
-                </Button>
-              )}
-            </>
-          )}
+          <ProductCartControls food={data.data.food} />
           {currentUser.roles && currentUser.roles === 1 && (
             <Button
               variant="contained"

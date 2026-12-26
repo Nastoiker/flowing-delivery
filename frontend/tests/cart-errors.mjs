@@ -4,10 +4,21 @@ import { chromium } from "playwright";
 
 const origin = "http://delivery.test";
 const product = {
-  id: 8, title: "Тестовый чай", price: 90, count: 10, in_stock: 10,
-  ratings: [], pictures: "/shopping-cart.svg",
+  id: 8,
+  title: "Тестовый чай",
+  price: 90,
+  count: 10,
+  in_stock: 10,
+  ratings: [],
+  pictures: "/shopping-cart.svg",
 };
-const item = { id: 9, productId: product.id, count: 1, totalPrice: 90, product };
+const item = {
+  id: 9,
+  productId: product.id,
+  count: 1,
+  totalPrice: 90,
+  product,
+};
 let cart = [];
 let readStatus = 200;
 let writeStatus = 400;
@@ -19,25 +30,31 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(7500);
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.addInitScript(() => localStorage.setItem("token", JSON.stringify("demo")));
+  await page.addInitScript(() =>
+    localStorage.setItem("token", JSON.stringify("demo"))
+  );
   await page.route("**/*", (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin !== origin) return route.abort();
     const path = url.pathname;
-    if (request.isNavigationRequest()) return route.fulfill({ path: "dist/index.html" });
+    if (request.isNavigationRequest())
+      return route.fulfill({ path: "dist/index.html" });
     if (path.startsWith("/assets/") || path === product.pictures) {
       return route.fulfill({ path: "dist" + path });
     }
     const respond = (json, status = 200) => route.fulfill({ status, json });
-    if (path === "/api/user/me") return respond({ profile: { id: 2, email: "fixture@example.test" } });
+    if (path === "/api/user/me")
+      return respond({ profile: { id: 2, email: "fixture@example.test" } });
     if (path === "/api/food") return respond({ foods: [product] });
-    if (path === "/api/shopping-cart/my") return respond({ shoppingCart: cart }, readStatus);
+    if (path === "/api/shopping-cart/my")
+      return respond({ shoppingCart: cart }, readStatus);
     if (path.startsWith("/api/shopping-cart")) {
       writes.push([request.method(), path, request.postDataJSON()]);
       return respond({ message: "Internal diagnostic" }, writeStatus);
     }
-    if (path.startsWith("/api/")) return respond({ categories: [], banner: [] });
+    if (path.startsWith("/api/"))
+      return respond({ categories: [], banner: [] });
     return route.abort();
   });
 
@@ -45,7 +62,9 @@ try {
   await page.goto(origin + "/menu");
   await button(/Добавить в корзину/).click();
   await page.getByText("Проверьте товар и количество.").waitFor();
-  assert.deepEqual(writes, [["POST", "/api/shopping-cart", { productId: 8, count: 1 }]]);
+  assert.deepEqual(writes, [
+    ["POST", "/api/shopping-cart", { productId: 8, count: 1 }],
+  ]);
 
   readStatus = 503;
   await page.goto(origin + "/shopping-cart");
@@ -64,7 +83,11 @@ try {
   writeStatus = 409;
   await button(/Увеличить количество/).click();
   await page.getByText(/Состав корзины или остаток товара изменился/).waitFor();
-  assert.deepEqual(writes[1], ["PUT", "/api/shopping-cart", { id: 9, count: 2 }]);
+  assert.deepEqual(writes[1], [
+    "PUT",
+    "/api/shopping-cart",
+    { id: 9, count: 2 },
+  ]);
   assert(await total.isVisible());
 
   writeStatus = readStatus = 503;
@@ -84,11 +107,18 @@ try {
   writeStatus = 404;
   cart = [];
   await button(/Удалить из корзины/).click();
-  await page.getByText(/Товар или позиция корзины больше не доступны/).waitFor();
+  await page
+    .getByText(/Товар или позиция корзины больше не доступны/)
+    .waitFor();
   await empty.waitFor();
-  assert.deepEqual(writes.slice(2), Array(2).fill(["DELETE", "/api/shopping-cart/9", null]));
+  assert.deepEqual(
+    writes.slice(2),
+    Array(2).fill(["DELETE", "/api/shopping-cart/9", null])
+  );
   assert.deepEqual(errors, []);
-  console.log("PASS cart HTTP 400, 409, 503, 404, stale checkout lock, pickup recovery, no repeated writes");
+  console.log(
+    "PASS cart HTTP 400, 409, 503, 404, stale checkout lock, pickup recovery, no repeated writes"
+  );
 } finally {
   await browser.close();
 }

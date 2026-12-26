@@ -1,7 +1,11 @@
 import { Alert, Button, Typography } from "@mui/material";
 import { useShoppingCart } from "./hooks/useCrudShoppingCard";
 
-export function CartStatus({ cart }: { cart: ReturnType<typeof useShoppingCart> }) {
+export function CartStatus({
+  cart,
+}: {
+  cart: ReturnType<typeof useShoppingCart>;
+}) {
   if (cart.isError) {
     return (
       <Alert
@@ -22,9 +26,14 @@ export function CartStatus({ cart }: { cart: ReturnType<typeof useShoppingCart> 
       </Alert>
     );
   }
-  if (!cart.data) return <Typography role="status">Загружаем корзину…</Typography>;
+  if (!cart.data)
+    return <Typography role="status">Загружаем корзину…</Typography>;
   if (!cart.data.data.shoppingCart.length) {
-    return <Typography margin="20px 0" variant="h5">В вашей корзине пока пусто</Typography>;
+    return (
+      <Typography margin="20px 0" variant="h5">
+        В вашей корзине пока пусто
+      </Typography>
+    );
   }
   return null;
 }

@@ -2,7 +2,7 @@ import { CartStatus } from "@/features/shopping-card/CartStatus";
 import { AppBarScroll } from "@/app/Scrollbar/AppScrollbar";
 import {
   Price,
-  ShoppintCartItem,
+  ShoppingCartItem,
 } from "@/pages/shopping-card/ShoppingCart.item";
 import { Button, Divider, Drawer, IconButton } from "@mui/material";
 import { Basket, X } from "@phosphor-icons/react";
@@ -61,7 +61,11 @@ export const ShoppingCardSidebar = () => {
   };
   return (
     <>
-      <IconButton aria-label="Открыть корзину" sx={{ position: "relative" }} onClick={toggleDrawer(true)}>
+      <IconButton
+        aria-label="Открыть корзину"
+        sx={{ position: "relative" }}
+        onClick={toggleDrawer(true)}
+      >
         <Basket size={"30px"} />
         <StyledBasketDiv>
           {shoppingCarts?.data?.shoppingCart?.length}
@@ -84,7 +88,7 @@ export const ShoppingCardSidebar = () => {
               >
                 <Wrapper>
                   {shoppingCarts?.data.shoppingCart?.map((s) => (
-                    <ShoppintCartItem key={s.id} shoppingCart={s} />
+                    <ShoppingCartItem key={s.id} shoppingCart={s} />
                   ))}
                 </Wrapper>
               </AppBarScroll>

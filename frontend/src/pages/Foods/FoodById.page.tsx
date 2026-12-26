@@ -12,10 +12,7 @@ import { AppImage } from "@/shared/components/image/AppImage";
 import { useFoodById } from "@/shared/food/hooks/useCrudFood";
 import { IReview } from "@/shared/interfaces/review.interface";
 import { Box, Button, Skeleton, Typography } from "@mui/material";
-import {
-  PencilLine,
-  Star,
-} from "@phosphor-icons/react";
+import { PencilLine, Star } from "@phosphor-icons/react";
 import DOMPurify from "dompurify";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -34,12 +31,11 @@ const WrapperMain = styled.div`
 `;
 export const FoodById = () => {
   const { id } = useParams();
-  const { data, isError, isLoading } = useFoodById(Number(id));
+  const { data, isError } = useFoodById(Number(id));
   const { createReview, isCreatingComment } = useCreateReview();
   const currentUser = useCurrentUser();
   const redirect = useNavigate();
-  const { data: purchasedOrders, isError: isErrorPurchasedOrders } =
-    useMyPurchasedOrdersByUserId();
+  const { data: purchasedOrders } = useMyPurchasedOrdersByUserId();
   const isBuyed =
     purchasedOrders &&
     purchasedOrders.data.orders.some((f) =>

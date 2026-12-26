@@ -4,29 +4,22 @@ import DaDataAddressLookup from "@/features/delivery/Address/AddressAutoComplete
 import { MapComponent } from "@/features/delivery/Map";
 import { useShoppingCart } from "@/features/shopping-card/hooks/useCrudShoppingCard";
 import { Box, Button, Divider, Switch, Typography } from "@mui/material";
+import { isAxiosError } from "axios";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import styled from "styled-components";
-import { ShoppintCartItem } from "./ShoppingCart.item";
+import { ShoppingCartItem } from "./ShoppingCart.item";
 const KMPrice = 40;
-interface ICreateOrder {
-  status: string;
-  deliveryPrice: number;
-  priceFood: number;
-  totalPrice: number;
-}
 export const Wrapper = styled.div``;
 export const ShoppingCardPage = () => {
   const cart = useShoppingCart();
   const { data: shoppingCarts } = cart;
-  const { createOrderFetch, isLoading, error } = useCreateOrder();
+  const { createOrderFetch, isLoading } = useCreateOrder();
   const [deliveryPrice, setDeliveryPrice] = useState<number>(0);
   const [isPickup, setIsPickUp] = useState(false);
   const [address, setAddress] = useState();
   const [coordinates, setCoordinates] = useState();
 
-  // const { register, handleSubmit, reset } = useForm<ICreateOrder>(); TODO
-  //orderCreate: ICreateOrder
   const submit = async () => {
     if (cart.locked || isLoading || unavailable) return;
     try {
@@ -43,19 +36,29 @@ export const ShoppingCardPage = () => {
         totalPrice: sumPrice + deliveryPrice,
       });
       toast.success("Успешное создание");
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || "Не удалось оформить заказ. Попробуйте ещё раз.");
+    } catch (error) {
+      const message = isAxiosError<{ message?: unknown }>(error)
+        ? error.response?.data?.message
+        : undefined;
+      toast.error(
+        typeof message === "string" && message.trim()
+          ? message
+          : "Не удалось оформить заказ. Попробуйте ещё раз."
+      );
     }
   };
-  const unavailable = shoppingCarts?.data.shoppingCart.some((item) => !item.product);
+  const unavailable = shoppingCarts?.data.shoppingCart.some(
+    (item) => !item.product
+  );
   const onChangeKm = (kv: number) => {
     setDeliveryPrice(Math.round(kv * KMPrice));
   };
-  const sumPrice = shoppingCarts?.data.shoppingCart.reduce(
-    (accumulator, value) => accumulator + value.totalPrice,
-    0
-  ) ?? 0;
-  const handelCheckPickUp = (e) => {
+  const sumPrice =
+    shoppingCarts?.data.shoppingCart.reduce(
+      (accumulator, value) => accumulator + value.totalPrice,
+      0
+    ) ?? 0;
+  const handleCheckPickup = (e) => {
     setIsPickUp(e.target.checked);
     if (e.target.checked) {
       setDeliveryPrice(0);
@@ -70,10 +73,14 @@ export const ShoppingCardPage = () => {
       {shoppingCarts && shoppingCarts.data.shoppingCart.length > 0 && (
         <>
           {shoppingCarts.data.shoppingCart?.map((s) => (
-            <ShoppintCartItem key={s.id} shoppingCart={s} />
+            <ShoppingCartItem key={s.id} shoppingCart={s} />
           ))}
 
-          {unavailable && <Typography role="alert">Удалите недоступные товары перед оформлением.</Typography>}
+          {unavailable && (
+            <Typography role="alert">
+              Удалите недоступные товары перед оформлением.
+            </Typography>
+          )}
           <Divider />
           <div>
             <Typography variant="h5" margin="50px 0">
@@ -84,10 +91,10 @@ export const ShoppingCardPage = () => {
           <Box margin="20px 0 0 0" display="flex" alignItems="center">
             <Switch
               checked={isPickup}
-              onChange={handelCheckPickUp}
+              onChange={handleCheckPickup}
               color="primary"
               inputProps={{ "aria-label": "Самовывозом" }}
-              name="isPersonalManager"
+              name="isPickup"
             />
             <Typography>Самовывозом</Typography>
           </Box>
@@ -138,9 +145,6 @@ export const ShoppingCardPage = () => {
               <Typography variant="h5">оформить</Typography>
             </Button>
           </Box>
-
-          {/* TODO */}
-          {/* <PaymentForm totalPrice={sumPrice + deliveryPrice} /> */}
         </>
       )}
     </Wrapper>

@@ -41,7 +41,7 @@ const Wrapper = styled.div`
   gap: 50px;
   margin: 50px 0;
 `;
-export const ShoppintCartItem = ({
+export const ShoppingCartItem = ({
   shoppingCart,
 }: {
   shoppingCart: IShoppingCart;
@@ -50,18 +50,22 @@ export const ShoppintCartItem = ({
     <Wrapper>
       <Actions>
         <Box display={"flex"} alignItems={"center"} gap="40px">
-          {shoppingCart.product && <AppImage
-            fallback={
-              <Skeleton variant="rectangular" width={140} height={140} />
-            }
-            src={`${HOST + shoppingCart.product.pictures}`}
-            alt={shoppingCart.product.title}
-            height="100px"
-            width="100px"
-          />}
+          {shoppingCart.product && (
+            <AppImage
+              fallback={
+                <Skeleton variant="rectangular" width={140} height={140} />
+              }
+              src={`${HOST + shoppingCart.product.pictures}`}
+              alt={shoppingCart.product.title}
+              height="100px"
+              width="100px"
+            />
+          )}
           <Description>
             <Name>{shoppingCart.product?.title ?? "Недоступный товар"}</Name>
-            {shoppingCart.product && <Price>Цена: {shoppingCart.product.price}₽</Price>}
+            {shoppingCart.product && (
+              <Price>Цена: {shoppingCart.product.price}₽</Price>
+            )}
           </Description>
         </Box>
 

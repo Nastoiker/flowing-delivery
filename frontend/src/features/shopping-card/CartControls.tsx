@@ -3,7 +3,10 @@ import { IFood } from "@/shared/interfaces/foods.interface";
 import { IShoppingCart } from "@/shared/interfaces/shopping-cart.interface";
 import { Button, IconButton, Stack } from "@mui/material";
 import { Basket, Minus, Plus, Trash } from "@phosphor-icons/react";
-import { useChangeShoppingCart, useShoppingCart } from "./hooks/useCrudShoppingCard";
+import {
+  useChangeShoppingCart,
+  useShoppingCart,
+} from "./hooks/useCrudShoppingCard";
 
 export function ProductCartControls({ food }: { food: IFood }) {
   const { data, isError, isFetching, refetch, locked } = useShoppingCart();

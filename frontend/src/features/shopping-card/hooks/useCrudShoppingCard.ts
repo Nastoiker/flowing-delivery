@@ -5,7 +5,12 @@ import {
 import { useCurrentUser } from "@/entities/user/hooks/useCurrentUser";
 import { isAxiosError } from "axios";
 import toast from "react-hot-toast";
-import { useIsMutating, useMutation, useQuery, useQueryClient } from "react-query";
+import {
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "react-query";
 
 const cartKey = "shopping-carts";
 
@@ -38,7 +43,12 @@ export function useShoppingCart() {
   });
   return {
     ...query,
-    locked: !query.data || query.isFetching || query.isError || changing > 0 || ordering > 0,
+    locked:
+      !query.data ||
+      query.isFetching ||
+      query.isError ||
+      changing > 0 ||
+      ordering > 0,
   };
 }
 
@@ -52,11 +62,9 @@ export function useChangeShoppingCart() {
     },
     // A timeout may happen after a write. Reconcile with the server, never replay the write.
     onSettled: async () => {
-      await Promise.all([
-        client.invalidateQueries([cartKey, user.id]),
-        client.invalidateQueries("foods"),
-        client.invalidateQueries("food-by-id"),
-      ]);
+      void client.invalidateQueries("foods");
+      void client.invalidateQueries("food-by-id");
+      await client.invalidateQueries([cartKey, user.id]);
     },
   });
 }

@@ -17,9 +17,17 @@ export type CartChange =
 export function changeShoppingCart(change: CartChange) {
   switch (change.type) {
     case "add":
-      return api.post("shopping-cart", { productId: change.productId, count: 1 }, options);
+      return api.post(
+        "shopping-cart",
+        { productId: change.productId, count: 1 },
+        options
+      );
     case "update":
-      return api.put("shopping-cart", { id: change.id, count: change.count }, options);
+      return api.put(
+        "shopping-cart",
+        { id: change.id, count: change.count },
+        options
+      );
     case "delete":
       return api.delete(`shopping-cart/${change.id}`, options);
   }

@@ -1,9 +1,5 @@
-FROM postgres:13.8
+FROM postgres:16-bookworm
 
-EXPOSE 5432 
-RUN ls -la
-COPY ./dump.sql /dumps/dump.sql
-
-COPY ./init docker-entrypoint-initdb.d
-
-RUN chmod -R +x ./docker-entrypoint-initdb.d
+COPY ./schema.sql /dumps/schema.sql
+COPY ./init /docker-entrypoint-initdb.d/
+RUN sed -i 's/\r$//' /docker-entrypoint-initdb.d/*.sh && chmod 644 /docker-entrypoint-initdb.d/*.sh

@@ -1,7 +1,6 @@
 /dbdata
 
-# Новые локальные секреты и результаты сборки лаборатории.
-# Уже отслеживаемые env-файлы требуют отдельной проверки: это правило не удаляет их из Git.
+# Local configuration and generated artifacts
 **/.env
 *.local.env
 **/.*.env
@@ -11,3 +10,4 @@ k8s/rendered*.yaml
 deploy/server/manifests.yaml
 deploy/server/snapshots.sql
 .demo-host/
+/dbs/postgresql/dump.sql

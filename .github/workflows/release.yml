@@ -50,5 +50,7 @@ jobs:
           name="${GITHUB_REPOSITORY#*/}-$GITHUB_REF_NAME"
           git archive --prefix="$name/" --format=zip --output="$name.zip" HEAD
           sha256sum "$name.zip" > SHA256SUMS
+          remote=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
+          test "$remote" = "$(git rev-parse HEAD)"
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "$name" \
             --notes-file "docs/releases/$GITHUB_REF_NAME.md" "$name.zip" SHA256SUMS

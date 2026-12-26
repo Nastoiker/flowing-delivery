@@ -5,113 +5,98 @@ import {
   ShoppingCardUpdate,
 } from '@delivery-service/contracts';
 import {
+  BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
-  Logger,
+  NotFoundException,
   Param,
+  ParseIntPipe,
   Post,
   Put,
-  UnauthorizedException,
+  ServiceUnavailableException,
   UseGuards,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
-import { RMQService } from 'nestjs-rmq';
-import { ShoppingCartDto } from '../dtos/shopping-cart/ShoppingCart.dto';
+import { RMQError, RMQService } from 'nestjs-rmq';
+import {
+  CreateShoppingCartDto,
+  UpdateShoppingCartDto,
+  MAX_CART_INTEGER,
+} from '../dtos/shopping-cart/ShoppingCart.dto';
 import { JWTAuthGuard } from '../guards/jwt.guard';
 import { UserId } from '../guards/user.decorator';
 
 @Controller('shopping-cart')
+@UseGuards(JWTAuthGuard)
+@UsePipes(new ValidationPipe({ whitelist: true }))
 export class ShoppingCartController {
   constructor(private readonly rmqService: RMQService) {}
 
-  @UseGuards(JWTAuthGuard)
   @Get('/my')
-  async info(@UserId() userId: number) {
-    try {
-      return await this.rmqService.send<
-        AccountShoppingCart.Request,
-        AccountShoppingCart.Response
-      >(
-        AccountShoppingCart.topic,
-        { userId },
-        { headers: { requestId: 'adad' } }
-      );
-    } catch (e) {
-      if (e instanceof Error) {
-        throw new UnauthorizedException(e.message);
-      }
-    }
+  info(@UserId() userId: number) {
+    return this.send<AccountShoppingCart.Request, AccountShoppingCart.Response>(
+      AccountShoppingCart.topic,
+      { userId }
+    );
   }
-  @UseGuards(JWTAuthGuard)
+
   @Post()
-  async createShoppingCart(
+  createShoppingCart(
     @UserId() userId: number,
-    @Body() shoppingCart: ShoppingCartDto
+    @Body() { productId, count }: CreateShoppingCartDto
   ) {
-    try {
-      return await this.rmqService.send<
-        ShoppingCardCreate.Request,
-        ShoppingCardCreate.Response
-      >(
-        ShoppingCardCreate.topic,
-        { userId, productId: shoppingCart.productId, count: shoppingCart.count, totalPrice: 0 },
-        {
-          headers: { requestId: 'adad' },
-        }
-      );
-    } catch (e) {
-      if (e instanceof Error) {
-        throw new UnauthorizedException(e.message);
-      }
-    }
+    return this.send<ShoppingCardCreate.Request, ShoppingCardCreate.Response>(
+      ShoppingCardCreate.topic,
+      { userId, productId, count, totalPrice: 0 }
+    );
   }
-  @UseGuards(JWTAuthGuard)
+
   @Delete(':id')
-  async deleteShoppingCart(@UserId() userId: number, @Param('id') id: number) {
-    try {
-      return await this.rmqService.send<
-        ShoppingCardRemove.Request,
-        ShoppingCardRemove.Response
-      >(
-        ShoppingCardRemove.topic,
-        { id: Number(id), userId },
-        {
-          headers: { requestId: 'adad' },
-        }
-      );
-    } catch (e) {
-      if (e instanceof Error) {
-        throw new UnauthorizedException(e.message);
-      }
-    }
-  }
-  @UseGuards(JWTAuthGuard)
-  @Put()
-  async updateShoppingCart(
+  async deleteShoppingCart(
     @UserId() userId: number,
-    @Body() shoppingCart: ShoppingCartDto
+    @Param('id', ParseIntPipe) id: number
   ) {
-    try {
-      return await this.rmqService.send<
-        ShoppingCardUpdate.Request,
-        ShoppingCardUpdate.Response
-      >(
-        ShoppingCardUpdate.topic,
-        { userId, shoppingCart: { id: shoppingCart.id, count: shoppingCart.count } as ShoppingCartDto },
-        {
-          headers: { requestId: 'adad' },
-        }
-      );
-    } catch (e) {
-      if (e instanceof Error) {
-        throw new UnauthorizedException(e.message);
-      }
-    }
+    if (id < 1 || id > MAX_CART_INTEGER)
+      throw new BadRequestException('Invalid cart item');
+    return this.send<ShoppingCardRemove.Request, ShoppingCardRemove.Response>(
+      ShoppingCardRemove.topic,
+      { id, userId }
+    );
   }
-  @Cron('*/5 * * * * *')
-  async cron() {
-    Logger.log('Done');
+
+  @Put()
+  updateShoppingCart(
+    @UserId() userId: number,
+    @Body() { id, count }: UpdateShoppingCartDto
+  ) {
+    return this.send<ShoppingCardUpdate.Request, ShoppingCardUpdate.Response>(
+      ShoppingCardUpdate.topic,
+      { userId, shoppingCart: { id, count } }
+    );
+  }
+
+  private async send<Request, Response>(
+    topic: string,
+    request: Request
+  ): Promise<Response> {
+    try {
+      return await this.rmqService.send<Request, Response>(topic, request);
+    } catch (error) {
+      if (error instanceof RMQError) {
+        switch (error.code) {
+          case 400:
+            throw new BadRequestException('Invalid cart item');
+          case 404:
+            throw new NotFoundException('Cart item not found');
+          case 409:
+            throw new ConflictException('Cart or stock conflict');
+        }
+      }
+      throw new ServiceUnavailableException('Cart service unavailable');
+    }
   }
 }

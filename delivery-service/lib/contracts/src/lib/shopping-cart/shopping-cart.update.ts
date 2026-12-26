@@ -9,7 +9,7 @@ export namespace ShoppingCardUpdate {
     @IsNumber()
     userId: number;
     @IsObject()
-    shoppingCart: IShoppingCart | undefined;
+    shoppingCart: Pick<IShoppingCart, 'id' | 'count'>;
   }
 
   export class Response {

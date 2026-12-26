@@ -1,9 +1,21 @@
 import { IShoppingCart } from '@delivery-service/interfaces';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Op, Transaction } from 'sequelize';
+import { Op, Transaction, UniqueConstraintError } from 'sequelize';
 import { Food } from '../../food/models/food.model';
 import { ShoppingCart } from '../model/shopping-cart.model';
+
+// nestjs-rmq carries the numeric code in its error headers.
+class CartError extends Error {
+  constructor(readonly code: 400 | 404 | 409, message: string) {
+    super(message);
+  }
+}
+
+function requireInteger(value: number, minimum = 1) {
+  if (!Number.isInteger(value) || value < minimum || value > 2_147_483_647)
+    throw new CartError(400, 'Invalid cart item');
+}
 
 @Injectable()
 export class ShoppingCartRepository {
@@ -15,24 +27,66 @@ export class ShoppingCartRepository {
   ) {}
 
   private requireOwner(userId: number) {
-    if (!Number.isSafeInteger(userId) || userId < 1) throw new Error('Authenticated cart owner required');
-  }
-  async createShoppingCart({ userId, productId, count }: { userId: number; productId: number; count: number }) {
-    this.requireOwner(userId);
-    if (!Number.isSafeInteger(productId) || productId < 1 || !Number.isSafeInteger(count) || count < 1) throw new Error('Invalid cart item');
-    const product = await this.foodModel.findByPk(productId);
-    if (!product || count > product.count || count > product.in_stock) throw new Error('Insufficient stock');
-    return this.shoppingCartModel.create({ userId, productId, count, totalPrice: count * product.price });
+    if (!Number.isSafeInteger(userId) || userId < 1 || userId > 2_147_483_647)
+      throw new CartError(400, 'Authenticated cart owner required');
   }
 
-  async updateShoppingCart({ id, count }: IShoppingCart, userId: number) {
+  private async getAvailableProduct(productId: number, count: number) {
+    const product = await this.foodModel.findByPk(productId);
+    if (!product) throw new CartError(404, 'Product not found');
+    if (
+      !Number.isFinite(product.count) ||
+      !Number.isFinite(product.in_stock) ||
+      count > product.count ||
+      count > product.in_stock
+    )
+      throw new CartError(409, 'Insufficient stock');
+    return product;
+  }
+
+  async createShoppingCart({
+    userId,
+    productId,
+    count,
+  }: {
+    userId: number;
+    productId: number;
+    count: number;
+  }) {
     this.requireOwner(userId);
-    if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(count) || count < 0) throw new Error('Invalid cart item');
-    const item = await this.shoppingCartModel.findOne({ where: { id, userId } });
-    if (!item) throw new Error('Cart item not found');
-    if (count === 0) { await item.destroy(); return; }
-    const product = await this.foodModel.findByPk(item.productId);
-    if (!product || count > product.count || count > product.in_stock) throw new Error('Insufficient stock');
+    requireInteger(productId);
+    requireInteger(count);
+    const product = await this.getAvailableProduct(productId, count);
+    try {
+      return await this.shoppingCartModel.create({
+        userId,
+        productId,
+        count,
+        totalPrice: count * product.price,
+      });
+    } catch (error) {
+      if (error instanceof UniqueConstraintError)
+        throw new CartError(409, 'Duplicate cart item');
+      throw error;
+    }
+  }
+
+  async updateShoppingCart(
+    { id, count }: Pick<IShoppingCart, 'id' | 'count'>,
+    userId: number
+  ) {
+    this.requireOwner(userId);
+    requireInteger(id);
+    requireInteger(count, 0);
+    const item = await this.shoppingCartModel.findOne({
+      where: { id, userId },
+    });
+    if (!item) throw new CartError(404, 'Cart item not found');
+    if (count === 0) {
+      await item.destroy();
+      return;
+    }
+    const product = await this.getAvailableProduct(item.productId, count);
     return item.update({ count, totalPrice: count * product.price });
   }
 
@@ -40,6 +94,7 @@ export class ShoppingCartRepository {
     return this.shoppingCartModel.findOne({ where: { id } });
   }
   async getShoppingCardByUserId(userId: number) {
+    this.requireOwner(userId);
     return this.shoppingCartModel.findAll({
       where: { userId },
       include: [{ model: Food }],
@@ -79,8 +134,10 @@ export class ShoppingCartRepository {
   }
   async deleteShoppingCart(id: number, userId: number) {
     this.requireOwner(userId);
-    if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid cart item');
-    const removed = await this.shoppingCartModel.destroy({ where: { id, userId } });
-    if (!removed) throw new Error('Cart item not found');
+    requireInteger(id);
+    const removed = await this.shoppingCartModel.destroy({
+      where: { id, userId },
+    });
+    if (!removed) throw new CartError(404, 'Cart item not found');
   }
 }

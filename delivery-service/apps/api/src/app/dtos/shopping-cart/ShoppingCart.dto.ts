@@ -1,16 +1,27 @@
-import { IsNumber, IsString } from 'class-validator';
+import { IsInt, Max, Min } from 'class-validator';
 
-export class ShoppingCartDto {
-  @IsNumber()
-  id: number;
-  @IsNumber()
-  userId: number;
-  @IsNumber()
+export const MAX_CART_INTEGER = 2_147_483_647;
+
+export class CreateShoppingCartDto {
+  @IsInt()
+  @Min(1)
+  @Max(MAX_CART_INTEGER)
   productId: number;
-  @IsNumber()
-  totalPrice: number;
-  @IsString()
-  purchaseState: string;
-  @IsNumber()
+
+  @IsInt()
+  @Min(1)
+  @Max(MAX_CART_INTEGER)
+  count: number;
+}
+
+export class UpdateShoppingCartDto {
+  @IsInt()
+  @Min(1)
+  @Max(MAX_CART_INTEGER)
+  id: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(MAX_CART_INTEGER)
   count: number;
 }

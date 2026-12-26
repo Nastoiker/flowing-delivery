@@ -7,7 +7,7 @@ Workflow: [Delivery CI](../.github/workflows/ci.yml).
 | Проверка | Что проверяется |
 | --- | --- |
 | Build (backend) | Nx собирает api, account, banner, event, payment и зависимости без кеша сборки |
-| Build (frontend) | TypeScript и production-сборка Vite |
+| Build (frontend) | TypeScript, сборка Vite и тесты ошибок корзины в Chromium |
 | Unit tests (domain) | Деньги, инварианты заказа, переходы статусов и application layer |
 | Unit tests (api) | Контроллер заказа, RabbitMQ URL, media storage, уведомления и health checks |
 | PostgreSQL integration tests | Транзакции, конкурентное списание остатков, rollback и восстановление саги на PostgreSQL 16 |
@@ -29,14 +29,14 @@ Health endpoints и ограничения: [HEALTH_CHECKS.md](HEALTH_CHECKS.md)
 Отправить ветку с workflow на GitHub:
 
 ```sh
-git push -u origin feature/ddd-checkout
+git push -u origin main
 ```
 
 После push открыть Actions → Delivery CI. Для защиты основной ветки можно выбрать пять перечисленных проверок как required status checks в ruleset репозитория после первого запуска.
 
 ## Дополнительная проверка Kubernetes и S3
 
-После появления workflow в default branch доступна кнопка Actions → Delivery CI → Run workflow. Выбрать нужную ветку и включить `run_kubernetes`. После успешной сборки и тестов job собирает Docker-образы, поднимает временный kind, разворачивает сервисы, проверяет API и сохранность файлов после пересоздания API/MinIO. Кластер удаляется в конце, в том числе при ошибке. Обычный push/PR эту ресурсоёмкую проверку пропускает. Публикации образов и деплоя во внешний кластер нет.
+После появления workflow в default branch доступна кнопка Actions → Delivery CI → Run workflow. Выбрать нужную ветку и включить `run_kubernetes`. После успешной сборки и тестов job собирает Docker-образы, поднимает временный kind, разворачивает сервисы, проверяет API и сохранность файлов после пересоздания API/MinIO. Кластер удаляется в конце, в том числе при ошибке. На main и в релизном workflow проверка проходит автоматически.
 
 ## Локальная проверка
 

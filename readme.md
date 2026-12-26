@@ -8,14 +8,14 @@
 
 **Внешняя HTTPS-ссылка с доступом по email:** [запуск через Cloudflare Tunnel без карты](docs/PUBLIC_DEMO.md).
 
-**Демо в браузере без банковской карты:** [запустить в GitHub Codespaces](https://codespaces.new/Nastoiker/flowing-delivery?ref=feature%2Fddd-checkout&quickstart=1) → дождаться сборки → открыть порт **5173**. [Инструкция и бесплатные лимиты](docs/CODESPACES.md).
+**Демо в браузере без банковской карты:** [запустить в GitHub Codespaces](https://codespaces.new/Nastoiker/flowing-delivery?ref=main&quickstart=1) → дождаться сборки → открыть порт **5173**. [Инструкция и бесплатные лимиты](docs/CODESPACES.md).
 
 Нужны Docker с Linux containers, kubectl, kind и PowerShell. Команды выполнять из корня репозитория. Для Docker выделить около 4 CPU и 8 ГБ RAM.
 
 ```powershell
 git clone git@github.com:Nastoiker/flowing-delivery.git
 cd flowing-delivery
-git checkout feature/ddd-checkout
+git checkout main
 
 .\k8s\Build-Lab.ps1
 kind create cluster --name flowing-delivery --wait 120s
@@ -57,3 +57,7 @@ kubectl --context YOUR_SERVER_CONTEXT -n flowing-delivery-lab port-forward svc/f
 В `delivery-service`: `npm ci`, `npm run test:domain`, `npm run test:api`. Сборка: `npm run build:ci`. В `frontend`: `npm ci`, `npm run build`. В Windows можно использовать `npm.cmd`.
 
 [CI и PostgreSQL-тесты](docs/CI.md) · [Health checks](docs/HEALTH_CHECKS.md) · [DDD](docs/DDD_CHECKOUT.md) · [Saga](docs/CHECKOUT_SAGA.md) · [S3](docs/S3_STORAGE.md) · [Kubernetes: диагностика и остановка](k8s/README.md)
+
+## Релизы
+
+[Изменения и запуск 0.1.0](docs/releases/v0.1.0.md) · [Скачать архив и SHA256SUMS](https://github.com/Nastoiker/flowing-delivery/releases). Перед распаковкой выполните `sha256sum -c SHA256SUMS` в папке с обоими файлами.

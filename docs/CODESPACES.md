@@ -1,6 +1,6 @@
 # Демо без карты в GitHub Codespaces
 
-[Создать Codespace на feature-ветке](https://codespaces.new/Nastoiker/flowing-delivery?ref=feature%2Fddd-checkout&quickstart=1)
+[Создать Codespace на main](https://codespaces.new/Nastoiker/flowing-delivery?ref=main&quickstart=1)
 
 1. Войти в свой GitHub, выбрать машину **2 cores** и создать Codespace.
 2. Дождаться `postStartCommand`: он собирает образы, запускает PostgreSQL, RabbitMQ и приложения, импортирует синтетический дамп. Первый запуск может занять несколько минут.

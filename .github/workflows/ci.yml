@@ -6,6 +6,7 @@ on:
         type: boolean
         default: false
   push:
+    branches: ['**']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -48,8 +49,14 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: ${{ matrix.directory }}/package-lock.json
+      - run: node ../scripts/check-release.mjs
       - run: npm ci --no-audit --no-fund
       - run: ${{ matrix.command }}
+      - name: Cart recovery in Chromium
+        if: matrix.component == 'frontend'
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:cart
       - uses: actions/upload-artifact@v4
         with:
           name: build-${{ matrix.component }}
@@ -132,7 +139,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     needs: [build, unit, transactions]
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_kubernetes }}
+    if: ${{ inputs.run_kubernetes || github.ref == 'refs/heads/main' && github.event_name == 'push' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4

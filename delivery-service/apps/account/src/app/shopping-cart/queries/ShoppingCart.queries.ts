@@ -27,10 +27,10 @@ export class ShoppingCardQueries {
   @RMQValidate()
   @RMQRoute(ShoppingCardUpdate.topic)
   async updateCart(
-    @Body() { shoppingCart }: ShoppingCardUpdate.Request
+    @Body() { shoppingCart, userId }: ShoppingCardUpdate.Request
   ): Promise<ShoppingCardUpdate.Response> {
     const shoppingCard = await this.cardRepository.updateShoppingCart(
-      shoppingCart
+      shoppingCart, userId
     );
     return {
       shoppingCard,
@@ -40,9 +40,9 @@ export class ShoppingCardQueries {
   @RMQValidate()
   @RMQRoute(ShoppingCardRemove.topic)
   async removeCard(
-    @Body() { id: cardId }: ShoppingCardRemove.Request
+    @Body() { id: cardId, userId }: ShoppingCardRemove.Request
   ): Promise<ShoppingCardRemove.Response> {
-    await this.cardRepository.deleteShoppingCart(cardId);
+    await this.cardRepository.deleteShoppingCart(cardId, userId);
     return {
       message: 'succes deleted',
     };

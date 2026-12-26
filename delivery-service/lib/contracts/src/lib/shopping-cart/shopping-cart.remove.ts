@@ -6,6 +6,8 @@ export namespace ShoppingCardRemove {
 
   export class Request {
     @IsNumber()
+    userId: number;
+    @IsNumber()
     id: number | undefined;
   }
 

@@ -56,7 +56,7 @@ export class ShoppingCartController {
         ShoppingCardCreate.Response
       >(
         ShoppingCardCreate.topic,
-        { userId, ...shoppingCart },
+        { userId, productId: shoppingCart.productId, count: shoppingCart.count, totalPrice: 0 },
         {
           headers: { requestId: 'adad' },
         }
@@ -69,14 +69,14 @@ export class ShoppingCartController {
   }
   @UseGuards(JWTAuthGuard)
   @Delete(':id')
-  async deleteShoppingCart(@Param('id') id: number) {
+  async deleteShoppingCart(@UserId() userId: number, @Param('id') id: number) {
     try {
       return await this.rmqService.send<
         ShoppingCardRemove.Request,
         ShoppingCardRemove.Response
       >(
         ShoppingCardRemove.topic,
-        { id: Number(id) },
+        { id: Number(id), userId },
         {
           headers: { requestId: 'adad' },
         }
@@ -99,7 +99,7 @@ export class ShoppingCartController {
         ShoppingCardUpdate.Response
       >(
         ShoppingCardUpdate.topic,
-        { shoppingCart },
+        { userId, shoppingCart: { id: shoppingCart.id, count: shoppingCart.count } as ShoppingCartDto },
         {
           headers: { requestId: 'adad' },
         }

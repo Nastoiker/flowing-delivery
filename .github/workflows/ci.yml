@@ -51,6 +51,8 @@ jobs:
           cache-dependency-path: ${{ matrix.directory }}/package-lock.json
       - run: node ../scripts/check-release.mjs
       - run: npm ci --no-audit --no-fund
+      - name: Reject high and critical runtime advisories
+        run: npm audit --omit=dev --audit-level=high --fetch-retries=3
       - run: ${{ matrix.command }}
       - name: Cart recovery in Chromium
         if: matrix.component == 'frontend'

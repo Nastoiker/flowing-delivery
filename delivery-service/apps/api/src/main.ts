@@ -1,7 +1,5 @@
-/**
- * This is not a production server yet!
- * This is only a minimal backend to get started.
- */
+import { static as serveFiles } from 'express';
+import { path } from 'app-root-path';
 
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -21,6 +19,15 @@ async function bootstrap() {
     credentials: true,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
   });
+  app.use('/uploads', serveFiles(path + '/uploads', {
+    dotfiles: 'deny',
+    index: false,
+    redirect: false,
+    setHeaders: (response) => {
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+      response.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    },
+  }));
   await app.listen(port);
   Logger.log(`🚀 API is running on: http://localhost:${port}/${globalPrefix}`);
 }

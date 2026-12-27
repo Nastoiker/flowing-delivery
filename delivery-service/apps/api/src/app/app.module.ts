@@ -8,8 +8,6 @@ import { ConfigModule } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { path } from 'app-root-path';
 import { RMQModule } from 'nestjs-rmq';
 import configuration from './configs/configuration';
 import { getJWTConfig } from './configs/jwt.config';
@@ -40,10 +38,6 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     PassportModule,
     MulterModule.register({ limits: { fileSize: MAX_IMAGE_BYTES, files: 1 } }),
     ScheduleModule.forRoot(),
-    ServeStaticModule.forRoot({
-      rootPath: `${path}/uploads`,
-      serveRoot: '/uploads',
-    }),
   ],
   controllers: [
     HealthController,

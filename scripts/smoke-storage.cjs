@@ -39,6 +39,10 @@ async function main() {
       const response = await fetch(`${base}${proof.url}`, {signal:AbortSignal.timeout(5000)});
       assert.equal(response.status,200);
       assert.equal(response.headers.get('content-type'),'image/png');
+      if (proof.url.startsWith('/uploads/')) {
+        assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+        assert.match(response.headers.get('content-security-policy') || '', /sandbox/);
+      }
       assert.equal(digest(Buffer.from(await response.arrayBuffer())),proof.hash);
       console.log(`PASS ${mode}: image bytes match ${proof.url}`);
       return;

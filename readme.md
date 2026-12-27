@@ -61,3 +61,5 @@ kubectl --context YOUR_SERVER_CONTEXT -n flowing-delivery-lab port-forward svc/f
 ## Релизы
 
 [Изменения и запуск 0.1.0](docs/releases/v0.1.0.md) · [Скачать архив и SHA256SUMS](https://github.com/Nastoiker/flowing-delivery/releases). Перед распаковкой выполните `sha256sum -c SHA256SUMS` в папке с обоими файлами.
+
+[Резервные копии, восстановление и доставка в Kubernetes](k8s/recovery/README.md)

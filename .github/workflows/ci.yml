@@ -156,6 +156,7 @@ jobs:
       - name: Create disposable Kubernetes cluster
         run: |
           curl -fsSL https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64 -o /tmp/kind
+          echo "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d  /tmp/kind" | sha256sum -c -
           chmod +x /tmp/kind
           /tmp/kind create cluster --name flowing-delivery --wait 120s
           /tmp/kind load docker-image --name flowing-delivery flowing-delivery-backend:senior flowing-delivery-frontend:senior flowing-delivery-minio:lab
@@ -176,6 +177,15 @@ jobs:
           trap 'kill "$API_PID" "$FRONTEND_PID" || true' EXIT
           node scripts/smoke.cjs
           node scripts/smoke-storage.cjs write /tmp/local-media-proof.json local
+      - name: Test retention, corruption and restore on synthetic data
+        run: |
+          node --test k8s/recovery/health.test.mjs
+          bash k8s/recovery/test.sh
+      - name: Verify backups in a new PVC and exercise rollback
+        run: |
+          kubectl --context kind-flowing-delivery apply --dry-run=server -f k8s/recovery/offsite.yaml
+          bash k8s/recovery/drill.sh
+          bash k8s/rollout.sh kind-flowing-delivery --drill
       - name: Enable S3 lab
         shell: pwsh
         run: ./k8s/Enable-S3Lab.ps1 -Context kind-flowing-delivery

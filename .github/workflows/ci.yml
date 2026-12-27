@@ -183,6 +183,7 @@ jobs:
         run: |
           node --test k8s/recovery/health.test.mjs
           bash k8s/recovery/test.sh
+          bash k8s/recovery/test-alerts.sh
       - name: Verify backups in a new PVC and exercise rollback
         run: |
           kubectl --context kind-flowing-delivery apply --dry-run=server -f k8s/recovery/offsite.yaml

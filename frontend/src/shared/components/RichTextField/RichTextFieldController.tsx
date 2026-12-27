@@ -1,7 +1,7 @@
 import { useCategories } from "@/shared/category/hooks/useCategories";
 import * as Label from "@radix-ui/react-label";
 import { Controller, useFormContext } from "react-hook-form";
-import ReactQuill from "react-quill";
+import ReactQuill from "react-quill-new";
 
 export const RichTextFieldController = ({
   defaultValue,

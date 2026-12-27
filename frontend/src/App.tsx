@@ -5,8 +5,8 @@ import { RouterProvider } from "react-router-dom";
 
 import { useEffect } from "react";
 import { QueryClientProvider } from "react-query";
-import "react-quill/dist/quill.snow.css";
-import { scan } from "react-scan";
+import "react-quill-new/dist/quill.snow.css";
+
 import "./App.css";
 import BreakpointsProvider from "./app/Context/Breakpoints/BreakpointsProvider";
 import { PhosphorProvider } from "./app/Context/IconContext";
@@ -18,6 +18,10 @@ import { useScaleViewPort } from "./shared/scale";
 import { useAppThunkDispatch } from "./shared/store/hooks";
 import { fetchCurrentUser } from "./shared/store/slices/currentUser";
 import { AppTheme } from "./shared/theme";
+if (import.meta.env.DEV && import.meta.env.VITE_REACT_SCAN === "true") {
+  void import("react-scan").then(({ scan }) => scan({ enabled: true }));
+}
+
 function App() {
   useScaleViewPort(374);
   const dispatch = useAppThunkDispatch();
@@ -32,9 +36,6 @@ function App() {
     }
   }, [dispatch]);
 
-  scan({
-    enabled: true,
-  });
   return (
     <>
       <ErrorBoundary fallback={<ErrorPage />}>
